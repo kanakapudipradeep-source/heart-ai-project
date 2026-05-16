@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}My Patients{% endblock %}
+{% block page_title %}My Patients{% endblock %}
+
+{% block head %}
+<style>
+  #searchResults { background:#fff; border:1px solid var(--border); border-radius:10px; margin-top:8px; display:none; }
+  .result-row { padding:10px 14px; cursor:pointer; font-size:0.84rem; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); }
+  .result-row:last-child { border-bottom:none; }
+  .result-row:hover { background:#f8fafc; }
+</style>
+{% endblock %}
+
+{% block topbar_actions %}
+<button onclick="document.getElementById('addModal').style.display='flex'" class="btn-outline">+ Add Patient</button>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>My Patients</h1>
+    <div class="sub">{{ patients|length }} patient{{ 's' if patients|length != 1 }} assigned to you</div>
+  </div>
+</div>
+
+{% if patients %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Patient</th>
+        <th>Latest Result</th>
+        <th>Risk %</th>
+        <th>Last Scan</th>
+        <th>Total Scans</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in patients %}
+      <tr>
+        <td>
+          <div style="font-weight:600;">{{ p.name }}</div>
+          <div style="font-size:0.73rem;color:var(--muted);">{{ p.email }}</div>
+        </td>
+        <td>
+          {% if p.latest_prediction %}
+            <span class="badge {{ 'badge-red' if p.latest_prediction=='High Risk' else 'badge-green' }}">
+              {{ '⚠️' if p.latest_prediction=='High Risk' else '✅' }} {{ p.latest_prediction }}
+            </span>
+          {% else %}
+            <span class="badge badge-gray">No scan yet</span>
+          {% endif %}
+        </td>
+        <td style="font-weight:600;">
+          {% if p.latest_probability is not none %}
+            <span style="color:{{ '#dc2626' if p.latest_probability >= 0.5 else '#16a34a' }};">
+              {{ (p.latest_probability*100)|round(1) }}%
+            </span>
+          {% else %}—{% endif %}
+        </td>
+        <td style="font-size:0.82rem;color:var(--muted);">
+          {{ p.latest_scan_date[:10] if p.latest_scan_date else '—' }}
+        </td>
+        <td style="font-size:0.84rem;">{{ p.total_scans }}</td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <a href="{{ url_for('patient_history', pid=p.user_id) }}" class="btn-outline" style="font-size:0.75rem;padding:5px 9px;">History</a>
+            <form method="POST" action="{{ url_for('remove_patient', pid=p.user_id) }}" onsubmit="return confirm('Remove {{ p.name }} from your list?')">
+              <button type="submit" class="btn-danger" style="font-size:0.75rem;padding:5px 9px;">Remove</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="emoji">👥</div>
+    <h3>No patients assigned yet</h3>
+    <p>Add patients by searching or entering their user ID.</p>
+    <button onclick="document.getElementById('addModal').style.display='flex'" class="btn-primary" style="margin-top:14px;">+ Add Patient</button>
+  </div>
+</div>
+{% endif %}
+
+<!-- ADD PATIENT MODAL -->
+<div id="addModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:16px;padding:30px;width:100%;max-width:460px;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h2 style="font-size:1.1rem;font-weight:700;">Add Patient</h2>
+      <button onclick="document.getElementById('addModal').style.display='none'" style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--muted);">×</button>
+    </div>
+
+    <!-- Search -->
+    <div style="margin-bottom:18px;">
+      <label style="font-size:0.8rem;font-weight:600;display:block;margin-bottom:6px;">Search by Name or Email</label>
+      <input type="text" id="patientSearch" placeholder="Type to search unassigned patients..." oninput="searchPatients(this.value)" autocomplete="off">
+      <div id="searchResults"></div>
+    </div>
+
+    <div style="text-align:center;color:var(--muted);font-size:0.8rem;margin-bottom:18px;">— or —</div>
+
+    <!-- Direct ID -->
+    <form method="POST" action="{{ url_for('add_patient') }}">
+      <label style="font-size:0.8rem;font-weight:600;display:block;margin-bottom:6px;">Enter Patient User ID directly</label>
+      <div style="display:flex;gap:8px;">
+        <input type="number" name="patient_id" id="directId" placeholder="User ID" required style="flex:1;">
+        <button type="submit" class="btn-primary">Add</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+let searchTimer;
+function searchPatients(query) {
+  clearTimeout(searchTimer);
+  const box = document.getElementById('searchResults');
+  if (!query || query.length < 2) { box.style.display='none'; return; }
+  searchTimer = setTimeout(() => {
+    fetch(`/patients/search?q=${encodeURIComponent(query)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (!data.length) { box.style.display='none'; return; }
+        box.innerHTML = data.map(p =>
+          `<div class="result-row" onclick="selectPatient(${p.user_id}, '${p.name}')">
+            <span><strong>${p.name}</strong> — ${p.email}</span>
+            <span style="font-size:0.72rem;color:var(--accent);">ID: ${p.user_id}</span>
+          </div>`
+        ).join('');
+        box.style.display = 'block';
+      });
+  }, 300);
+}
+function selectPatient(id, name) {
+  document.getElementById('directId').value = id;
+  document.getElementById('patientSearch').value = name + ' (ID: ' + id + ')';
+  document.getElementById('searchResults').style.display = 'none';
+}
+</script>
+{% endblock %}

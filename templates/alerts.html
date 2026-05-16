@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}High-Risk Alerts{% endblock %}
+{% block page_title %}High-Risk Alerts{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>⚠️ High-Risk Alerts</h1>
+    <div class="sub">Patients with latest scan probability ≥ 75%</div>
+  </div>
+</div>
+
+{% if alerts %}
+<div style="display:flex;flex-direction:column;gap:14px;">
+  {% for a in alerts %}
+  <div style="background:#fff;border:1.5px solid #fecaca;border-radius:14px;padding:20px 24px;display:flex;justify-content:space-between;align-items:center;">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <div style="width:50px;height:50px;background:#fef2f2;border-radius:12px;display:grid;place-items:center;font-size:1.5rem;">⚠️</div>
+      <div>
+        <div style="font-weight:700;font-size:1rem;">{{ a.name }}</div>
+        <div style="font-size:0.8rem;color:var(--muted);">{{ a.email }}</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">Last scan: {{ a.created_at|string|truncate(16, True, '') }}</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:18px;">
+      <div style="text-align:right;">
+        <div style="font-size:2rem;font-weight:800;color:#dc2626;line-height:1;">{{ (a.probability*100)|round(1) }}%</div>
+        <div style="font-size:0.72rem;color:var(--muted);">Heart Disease Risk</div>
+      </div>
+      <a href="javascript:void(0)" data-url="{{ url_for('view_report', record_id=a.scan_id) }}" onclick="window.location.href=this.getAttribute('data-url')" class="btn-primary">View Report</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="emoji">✅</div>
+    <h3>No high-risk patients</h3>
+    <p>All your patients' latest scans are below the 75% threshold. Great news!</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

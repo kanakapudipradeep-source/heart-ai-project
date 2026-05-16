@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Patient Dashboard{% endblock %}
+{% block page_title %}My Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Hello, {{ info.name }} 👋</h1>
+    <div class="sub">Your cardiac health overview</div>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="grid-3" style="margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-icon blue">🔬</div>
+    <div>
+      <div class="stat-val">{{ total_scans }}</div>
+      <div class="stat-lbl">Total Scans</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon {{ 'red' if latest and latest.prediction=='High Risk' else 'green' }}">
+      {{ '⚠️' if latest and latest.prediction=='High Risk' else '✅' }}
+    </div>
+    <div>
+      <div class="stat-val" style="font-size:1.1rem;">
+        {% if latest %}{{ latest.prediction }}{% else %}No scan{% endif %}
+      </div>
+      <div class="stat-lbl">Latest Result</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon {{ 'green' if info.doctor_name else 'orange' }}">🏥</div>
+    <div>
+      <div class="stat-val" style="font-size:1rem;">{{ info.doctor_name or 'Not assigned' }}</div>
+      <div class="stat-lbl">Your Doctor</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- LATEST SCAN -->
+  <div class="card">
+    <h2 style="font-size:1rem;font-weight:600;margin-bottom:16px;">Latest Scan Result</h2>
+    {% if latest %}
+    <div style="background:{{ '#fef2f2' if latest.prediction=='High Risk' else '#f0fdf4' }};border:1px solid {{ '#fecaca' if latest.prediction=='High Risk' else '#bbf7d0' }};border-radius:12px;padding:20px;margin-bottom:14px;">
+      <div style="font-size:2rem;font-weight:700;color:{{ '#dc2626' if latest.prediction=='High Risk' else '#16a34a' }};">
+        {{ (latest.probability*100)|round(1) }}%
+      </div>
+      <div style="font-weight:600;font-size:1rem;color:{{ '#dc2626' if latest.prediction=='High Risk' else '#16a34a' }};">
+        {{ '⚠️ HIGH RISK' if latest.prediction=='High Risk' else '✅ LOW RISK' }}
+      </div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:6px;">{{ latest.created_at|string|truncate(16, True, '') }}</div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <a href="javascript:void(0)" data-url="{{ url_for('view_report', record_id=latest.id) }}" onclick="window.location.href=this.getAttribute('data-url')" class="btn-primary" style="flex:1;justify-content:center;">View Full Report</a>
+      <a href="javascript:void(0)" data-url="{{ url_for('scan') }}" onclick="window.location.href=this.getAttribute('data-url')" class="btn-outline">New Scan</a>
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:30px 0;">
+      <div class="emoji">🔬</div>
+      <h3>No scans yet</h3>
+      <p>Run your first diagnostic scan to see results here.</p>
+      <a href="javascript:void(0)" data-url="{{ url_for('scan') }}" onclick="window.location.href=this.getAttribute('data-url')" class="btn-primary" style="margin-top:12px;display:inline-flex;">Start Scan</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- SCAN HISTORY PREVIEW -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <h2 style="font-size:1rem;font-weight:600;">Scan History</h2>
+      <a href="javascript:void(0)" data-url="{{ url_for('my_history') }}" onclick="window.location.href=this.getAttribute('data-url')" class="btn-outline" style="font-size:0.78rem;padding:5px 10px;">View All</a>
+    </div>
+    {% if records %}
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      {% for r in records[:5] %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg);border-radius:8px;border:1px solid var(--border);">
+        <div>
+          <div style="font-weight:500;font-size:0.83rem;">Scan #{{ r.id }}</div>
+          <div style="font-size:0.72rem;color:var(--muted);">{{ r.created_at|string|truncate(16, True, '') }}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge {{ 'badge-red' if r.prediction=='High Risk' else 'badge-green' }}">
+            {{ r.prediction }}
+          </span>
+          <a href="javascript:void(0)" data-url="{{ url_for('view_report', record_id=r.id) }}" onclick="window.location.href=this.getAttribute('data-url')" style="font-size:0.75rem;color:var(--accent);text-decoration:none;">→</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:20px 0;">
+      <div class="emoji">📋</div>
+      <h3>No history yet</h3>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- DOCTOR INFO -->
+<div class="card" style="margin-top:20px;">
+  <h2 style="font-size:1rem;font-weight:600;margin-bottom:14px;">My Care Team</h2>
+  {% if info.doctor_name %}
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div style="width:46px;height:46px;background:#eff6ff;border-radius:12px;display:grid;place-items:center;font-size:1.3rem;">👨‍⚕️</div>
+    <div>
+      <div style="font-weight:600;">Dr. {{ info.doctor_name }}</div>
+      <div style="font-size:0.78rem;color:var(--muted);">Your assigned physician</div>
+    </div>
+  </div>
+  {% else %}
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <div style="color:var(--muted);font-size:0.85rem;">You don't have a doctor assigned yet.</div>
+    <a href="javascript:void(0)" data-url="{{ url_for('link_doctor') }}" onclick="window.location.href=this.getAttribute('data-url')" class="btn-primary">🔗 Link to Doctor</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

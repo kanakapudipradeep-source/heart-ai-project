@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login · CardioAI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <style>
+    :root { --navy:#0f1f3d; --accent:#2563eb; --red:#dc2626; --green:#16a34a; --border:#e2e8f0; --muted:#64748b; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #0f1f3d 0%, #1e3a5f 50%, #0f1f3d 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .container { display: grid; grid-template-columns: 1fr 1fr; gap: 0; max-width: 900px; width: 100%; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.4); }
+    .left-panel { background: linear-gradient(160deg, #1e3a5f, #0f1f3d); padding: 52px 40px; display: flex; flex-direction: column; justify-content: center; }
+    .left-panel .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
+    .left-panel .brand .icon { width: 44px; height: 44px; background: var(--accent); border-radius: 12px; display: grid; place-items: center; font-size: 1.3rem; }
+    .left-panel .brand .name { color: #fff; font-size: 1.2rem; font-weight: 700; }
+    .left-panel h1 { font-family: 'DM Serif Display', serif; color: #fff; font-size: 2rem; font-weight: 400; line-height: 1.3; margin-bottom: 16px; }
+    .left-panel p { color: rgba(255,255,255,0.55); font-size: 0.88rem; line-height: 1.7; margin-bottom: 32px; }
+    .feature { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .feature .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+    .feature span { color: rgba(255,255,255,0.7); font-size: 0.82rem; }
+    .right-panel { background: #fff; padding: 48px 40px; display: flex; flex-direction: column; justify-content: center; }
+    .right-panel h2 { font-size: 1.4rem; font-weight: 700; color: #1e293b; margin-bottom: 6px; }
+    .right-panel .sub { color: var(--muted); font-size: 0.84rem; margin-bottom: 28px; }
+    .role-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 22px; }
+    .role-btn { padding: 10px; border: 2px solid var(--border); border-radius: 10px; background: #f8fafc; cursor: pointer; text-align: center; transition: all 0.2s; font-size: 0.84rem; font-weight: 500; color: var(--muted); }
+    .role-btn.selected { border-color: var(--accent); background: #eff6ff; color: var(--accent); }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 0.78rem; font-weight: 600; color: #374151; margin-bottom: 6px; }
+    input[type=text], input[type=email], input[type=password] {
+      width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 9px;
+      font-family: 'Inter', sans-serif; font-size: 0.84rem; outline: none; transition: border-color 0.15s;
+    }
+    input:focus { border-color: var(--accent); }
+    .btn-submit { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 12px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background 0.15s; margin-top: 4px; }
+    .btn-submit:hover { background: #1d4ed8; }
+    .link-row { text-align: center; margin-top: 16px; font-size: 0.82rem; color: var(--muted); }
+    .link-row a { color: var(--accent); text-decoration: none; font-weight: 500; }
+    .flash { padding: 10px 14px; border-radius: 9px; font-size: 0.82rem; font-weight: 500; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+    .flash-danger  { background: #fee2e2; color: #991b1b; }
+    .flash-success { background: #dcfce7; color: #166534; }
+    .flash-warning { background: #fef9c3; color: #854d0e; }
+    .flash-info    { background: #dbeafe; color: #1e40af; }
+    @media(max-width:640px){ .container{grid-template-columns:1fr;} .left-panel{display:none;} }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="left-panel">
+    <div class="brand">
+      <div class="icon">❤️</div>
+      <div class="name">CardioAI</div>
+    </div>
+    <h1>Heart Disease AI Diagnostic System</h1>
+    <p>AI-powered cardiac risk assessment combining machine learning with ECG image analysis for accurate, fast diagnostics.</p>
+    <div class="feature"><div class="dot"></div><span>ML + ResNet50 ECG Classification</span></div>
+    <div class="feature"><div class="dot"></div><span>Doctor-Patient Relationship Management</span></div>
+    <div class="feature"><div class="dot"></div><span>Clinical-Grade PDF Reports</span></div>
+    <div class="feature"><div class="dot"></div><span>High-Risk Alert System</span></div>
+  </div>
+
+  <div class="right-panel">
+    <h2>Welcome back</h2>
+    <div class="sub">Sign in to your account to continue</div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}{% for category, message in messages %}
+    <div class="flash flash-{{ category }}">{{ message|safe }}</div>
+    {% endfor %}{% endif %}{% endwith %}
+
+    <form method="POST" id="loginForm">
+      <div class="role-toggle">
+        <div class="role-btn selected" id="rolePatient" onclick="setRole('patient')">🧑‍⚕️ Patient</div>
+        <div class="role-btn" id="roleDoctor" onclick="setRole('doctor')">👨‍⚕️ Doctor</div>
+      </div>
+      <input type="hidden" name="role" id="roleInput" value="patient">
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" name="email" required placeholder="you@example.com" autofocus>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" required placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn-submit">Sign In</button>
+    </form>
+
+    <div class="link-row">
+      Don't have an account? <a href="{{ url_for('register') }}">Create one</a>
+    </div>
+  </div>
+</div>
+<script>
+  function setRole(role) {
+    document.getElementById('roleInput').value = role;
+    document.getElementById('rolePatient').classList.toggle('selected', role === 'patient');
+    document.getElementById('roleDoctor').classList.toggle('selected', role === 'doctor');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Heart Disease AI - New Scan</title>
+    <style>
+        :root { --primary: #1e3a5f; --bg: #f4f7f6; --card: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: var(--card); padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: var(--primary); border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-weight: 600; margin-bottom: 5px; font-size: 0.9rem; color: #444; }
+        input, select { padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; }
+        .full-width { grid-column: span 2; }
+        .btn-submit { background: var(--primary); color: white; padding: 15px; border: none; border-radius: 8px; cursor: pointer; font-size: 1.1rem; font-weight: 600; margin-top: 20px; transition: 0.3s; }
+        .btn-submit:hover { background: #2c5282; }
+        .btn-secondary { background: #f3f4f6; color: #1e3a5f; border: 1px solid #cbd5e0; padding: 12px 18px; border-radius: 8px; cursor: pointer; font-size: 1rem; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 18px; }
+        .btn-secondary:hover { background: #e2e8f0; }
+        .ecg-upload { border: 2px dashed #cbd5e0; padding: 20px; text-align: center; border-radius: 8px; background: #fafafa; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="{{ url_for('dashboard') }}" class="btn-secondary">← Back to Dashboard</a>
+    <h2>🫀 New Cardiac Assessment</h2>
+    <form action="{{ url_for('scan') }}" method="POST" enctype="multipart/form-data">
+        
+        <div class="form-grid">
+            {% if role == 'doctor' %}
+            <div class="form-group full-width">
+                <label for="patient_id">Select Patient</label>
+                <select name="patient_id" required>
+                    <option value="">-- Choose Patient --</option>
+                    {% for p in patients %}
+                        <option value="{{ p.user_id }}">{{ p.name }} (ID: {{ p.user_id }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label>Age</label>
+                <input type="number" name="age" required min="1" max="120">
+            </div>
+            <div class="form-group">
+                <label>Sex</label>
+                <select name="sex" required>
+                    <option value="1">Male</option>
+                    <option value="0">Female</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Chest Pain Type (CP)</label>
+                <select name="cp" required>
+                    <option value="0">Typical Angina</option>
+                    <option value="1">Atypical Angina</option>
+                    <option value="2">Non-anginal Pain</option>
+                    <option value="3">Asymptomatic</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Resting Blood Pressure (mm Hg)</label>
+                <input type="number" name="trestbps" required>
+            </div>
+            <div class="form-group">
+                <label>Serum Cholesterol (mg/dl)</label>
+                <input type="number" name="chol" required>
+            </div>
+            <div class="form-group">
+                <label>Fasting Blood Sugar > 120 mg/dl</label>
+                <select name="fbs" required>
+                    <option value="0">No (False)</option>
+                    <option value="1">Yes (True)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Resting ECG Results</label>
+                <select name="restecg" required>
+                    <option value="0">Normal</option>
+                    <option value="1">ST-T Wave Abnormality</option>
+                    <option value="2">Left Ventricular Hypertrophy</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Max Heart Rate Achieved</label>
+                <input type="number" name="thalch" required>
+            </div>
+            <div class="form-group">
+                <label>Exercise Induced Angina</label>
+                <select name="exang" required>
+                    <option value="0">No</option>
+                    <option value="1">Yes</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>ST Depression (Oldpeak)</label>
+                <input type="number" step="0.1" name="oldpeak" required>
+            </div>
+
+            <div class="form-group full-width">
+                <label>ECG Image (Optional AI Analysis)</label>
+                <div class="ecg-upload">
+                    <input type="file" name="ecg_image" accept="image/*">
+                    <p style="font-size: 0.8rem; color: #666; margin-top: 10px;">
+                        {% if ecg_available %}
+                        ✅ ResNet50 Deep Learning model is active.
+                        {% else %}
+                        ⚠️ Model file not found. Please select manual condition below.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            {% if not ecg_available %}
+            <div class="form-group full-width">
+                <label>Manual ECG Observation (Fallback)</label>
+                <select name="ecg_manual">
+                    <option value="Normal Person">Normal Person</option>
+                    <option value="abnormal heartbeat">Abnormal Heartbeat</option>
+                    <option value="History of MI">History of MI</option>
+                </select>
+            </div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn-submit full-width">Run AI Diagnostic & Generate Report</button>
+    </form>
+</div>
+
+</body>
+</html>

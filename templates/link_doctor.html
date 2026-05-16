@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Link to Doctor{% endblock %}
+{% block page_title %}Link to Doctor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>🔗 Link to Your Doctor</h1>
+    <div class="sub">Enter your doctor's unique code to connect your account</div>
+  </div>
+</div>
+
+<div style="max-width:500px;">
+  <div class="card">
+    {% if info.doctor_name %}
+    <div style="text-align:center;padding:20px 0;">
+      <div style="font-size:3rem;margin-bottom:10px;">✅</div>
+      <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:6px;">You're linked to Dr. {{ info.doctor_name }}</h3>
+      <p style="font-size:0.84rem;color:var(--muted);">To change your doctor, contact your healthcare provider or clinic.</p>
+    </div>
+    {% else %}
+    <h2 style="font-size:1rem;font-weight:600;margin-bottom:6px;">Enter Doctor Code</h2>
+    <p style="font-size:0.83rem;color:var(--muted);margin-bottom:20px;">Ask your doctor for their unique code (e.g. DR-A3K9PQ)</p>
+    <form method="POST">
+      <div class="form-group">
+        <label>Doctor Code</label>
+        <input type="text" name="doctor_code" required placeholder="DR-XXXXXX" style="text-transform:uppercase;font-family:monospace;font-size:1rem;letter-spacing:2px;" maxlength="9">
+        <div class="hint">8-character code provided by your doctor</div>
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%;padding:11px;">Link Account</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-top:16px;background:#eff6ff;border-color:#bfdbfe;">
+    <h3 style="font-size:0.88rem;font-weight:600;color:#1e40af;margin-bottom:8px;">ℹ️ Why link to a doctor?</h3>
+    <ul style="font-size:0.82rem;color:#1e40af;line-height:1.8;padding-left:18px;">
+      <li>Your doctor can view your scan history and reports</li>
+      <li>Enables your doctor to run scans on your behalf</li>
+      <li>You'll receive better coordinated care</li>
+      <li>High-risk alerts are sent to your doctor automatically</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

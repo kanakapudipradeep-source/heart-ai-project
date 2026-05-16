@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+venv/
+.env
+uploads/
+build/
+dist/
+*.exe
+*.pkg
+*.pth

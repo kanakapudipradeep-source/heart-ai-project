@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Report #{{ data.patient_id }}{% endblock %}
+{% block page_title %}Cardiac Health Report — #{{ data.patient_id }}{% endblock %}
+
+{% block topbar_actions %}
+<button onclick="window.print()" style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:0.82rem;font-weight:600;cursor:pointer;">🖨️ Print</button>
+<a href="{{ url_for('dashboard') }}" class="btn-outline">← Back</a>
+{% endblock %}
+
+{% block content %}
+<style>
+  .report-wrap { max-width: 860px; margin: 0 auto; }
+  .r-banner { background: {{ risk_color }}; color:#fff; border-radius:14px; padding:24px 32px; display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+  .r-banner .rlabel { font-size:1.6rem; font-weight:700; }
+  .r-banner .rsub   { font-size:0.8rem; opacity:0.85; margin-top:4px; }
+  .r-banner .pval   { font-size:2.6rem; font-weight:800; line-height:1; text-align:right; }
+  .r-banner .plabel { font-size:0.72rem; opacity:0.85; text-transform:uppercase; letter-spacing:1px; text-align:right; }
+  .bar-wrap  { background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px 24px; margin-bottom:20px; }
+  .bar-track { background:#e5e5e5; border-radius:99px; height:10px; overflow:hidden; }
+  .bar-fill  { height:100%; width:{{ prob_percent }}%; background:{{ risk_color }}; border-radius:99px; }
+  .bar-lbls  { display:flex; justify-content:space-between; font-size:0.68rem; color:var(--muted); margin-top:5px; }
+  .r-section { background:#fff; border:1px solid var(--border); border-radius:14px; padding:24px 28px; margin-bottom:20px; }
+  .r-title   { font-size:1rem; font-weight:600; color:#0f1f3d; margin-bottom:16px; padding-bottom:10px; border-bottom:2px solid var(--border); }
+  .vital { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .vital .vlbl  { font-size:0.68rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--muted); margin-bottom:6px; }
+  .vital .vval  { font-size:1.5rem; font-weight:700; line-height:1; margin-bottom:2px; }
+  .vital .vunit { font-size:0.72rem; color:var(--muted); margin-bottom:6px; }
+  .icard { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .icard .lbl { font-size:0.68rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--muted); margin-bottom:4px; }
+  .icard .val { font-size:0.95rem; font-weight:600; }
+  .icard .sub { font-size:0.72rem; color:var(--muted); margin-top:2px; }
+  .badge        { display:inline-block; padding:3px 10px; border-radius:99px; font-size:0.68rem; font-weight:600; }
+  .badge-green  { background:#dcfce7; color:#166534; }
+  .badge-orange { background:#fef9c3; color:#854d0e; }
+  .badge-red    { background:#fee2e2; color:#991b1b; }
+  .ecg-block { display:flex; align-items:center; gap:16px; background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:18px 22px; }
+  .urgency-box  { background:#fff5f5; border:1.5px solid #feb2b2; border-radius:10px; padding:14px 18px; margin-bottom:14px; }
+  .urgency-item { font-size:0.85rem; font-weight:500; color:#c53030; padding:3px 0; }
+  .rec-item { font-size:0.84rem; padding:10px 14px; border-radius:8px; background:var(--bg); border:1px solid var(--border); margin-bottom:8px; line-height:1.5; }
+  .info-box { background:#eef4ff; border:1px solid #c3d8f8; border-radius:10px; padding:14px 18px; }
+  .info-box .ib-title { font-size:0.75rem; font-weight:600; color:#1e3a5f; margin-bottom:5px; text-transform:uppercase; }
+  .info-box .ib-text  { font-size:0.8rem; color:#374151; line-height:1.6; }
+  .disclaimer { background:#fffbeb; border:1px solid #fcd34d; border-radius:10px; padding:14px 18px; font-size:0.78rem; color:#78350f; line-height:1.6; }
+  @media print { .sidebar, .topbar { display:none !important; } .main { margin-left:0 !important; } }
+</style>
+
+<div class="report-wrap">
+
+  <div class="r-banner">
+    <div>
+      <div style="font-size:0.7rem;opacity:0.8;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Overall Assessment</div>
+      <div class="rlabel">{{ result_icon }} {{ result_text }}</div>
+      <div class="rsub">Risk Level: <strong>{{ risk_level }}</strong></div>
+    </div>
+    <div>
+      <div class="pval">{{ prob_percent }}%</div>
+      <div class="plabel">Heart Disease Probability</div>
+    </div>
+  </div>
+
+  <div class="bar-wrap">
+    <div class="bar-track"><div class="bar-fill"></div></div>
+    <div class="bar-lbls">
+      <span>0% — None</span><span>25% — Low</span><span>50% — Moderate</span><span>75% — High</span><span>100% — Critical</span>
+    </div>
+  </div>
+
+  <div class="r-section">
+    <div class="r-title">👤 Patient Information</div>
+    <div class="grid-3">
+      <div class="icard"><div class="lbl">Age</div><div class="val">{{ data.age }} years</div></div>
+      <div class="icard"><div class="lbl">Sex</div><div class="val">{{ "Male" if data.sex == 1 else "Female" }}</div></div>
+      <div class="icard"><div class="lbl">Chest Pain Type</div><div class="val" style="font-size:0.88rem;">{{ cp_label }}</div><div class="sub">Type {{ data.cp }}</div></div>
+      <div class="icard"><div class="lbl">Exercise Induced Angina</div><div class="val">{{ "Yes ⚠️" if data.exang == 1 else "No ✅" }}</div></div>
+      <div class="icard"><div class="lbl">Fasting Blood Sugar</div><div class="val">{{ "High >120 ⚠️" if data.fbs == 1 else "Normal ✅" }}</div></div>
+      <div class="icard"><div class="lbl">Resting ECG</div><div class="val" style="font-size:0.88rem;">{{ restecg_label }}</div></div>
+    </div>
+  </div>
+
+  <div class="r-section">
+    <div class="r-title">🩺 Vital Indicators</div>
+    <div class="grid-3">
+      <div class="vital">
+        <div class="vlbl">Blood Pressure</div>
+        <div class="vval" style="color:{{ bp_css }};">{{ data.trestbps }}</div>
+        <div class="vunit">mmHg (Resting)</div>
+        <span class="badge badge-{{ bp_badge }}">{{ bp_status }}</span>
+      </div>
+      <div class="vital">
+        <div class="vlbl">Cholesterol</div>
+        <div class="vval" style="color:{{ chol_css }};">{{ data.chol }}</div>
+        <div class="vunit">mg/dL</div>
+        <span class="badge badge-{{ chol_badge }}">{{ chol_status }}</span>
+      </div>
+      <div class="vital">
+        <div class="vlbl">Max Heart Rate</div>
+        <div class="vval" style="color:{{ hr_css }};">{{ data.thalch }}</div>
+        <div class="vunit">bpm</div>
+        <span class="badge badge-{{ hr_badge }}">{{ hr_status }}</span>
+      </div>
+      <div class="vital">
+        <div class="vlbl">ST Depression (Oldpeak)</div>
+        <div class="vval" style="color:{{ op_css }};">{{ data.oldpeak }}</div>
+        <div class="vunit">mm</div>
+        <span class="badge badge-{{ op_badge }}">{{ op_status }}</span>
+      </div>
+      <div class="vital">
+        <div class="vlbl">Risk Probability</div>
+        <div class="vval" style="color:{{ risk_color }};">{{ prob_percent }}%</div>
+        <div class="vunit">AI Model Score</div>
+        <span class="badge badge-{{ 'red' if data.probability >= 0.5 else 'orange' if data.probability >= 0.25 else 'green' }}">{{ risk_level }}</span>
+      </div>
+      <div class="vital">
+        <div class="vlbl">ECG Classification</div>
+        <div class="vval" style="font-size:0.82rem;margin-top:4px;line-height:1.3;">{{ data.ecg_condition }}</div>
+        <div class="vunit">ResNet50 Result</div>
+        <span class="badge badge-{{ 'green' if data.ecg_condition == 'Normal Person' else 'red' }}">{{ "Normal" if data.ecg_condition == "Normal Person" else "Abnormal" }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="r-section">
+    <div class="r-title">💓 ECG Image Analysis</div>
+    <div class="ecg-block">
+      <div style="font-size:2rem;">💓</div>
+      <div>
+        <div style="font-size:1.1rem;font-weight:600;color:#0f1f3d;">{{ data.ecg_condition }}</div>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:3px;">Classified by ResNet50 deep learning model trained on 12-lead ECG images</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="r-section">
+    <div class="r-title">🩺 Clinical Recommendations</div>
+    {% if urgency %}
+    <div class="urgency-box">
+      {% for u in urgency %}<div class="urgency-item">{{ u }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% for r in recommendations %}<div class="rec-item">{{ r }}</div>{% endfor %}
+  </div>
+
+  <div class="r-section">
+    <div class="r-title">📖 Understanding Your Results</div>
+    <div class="grid-2">
+      <div class="info-box"><div class="ib-title">🩸 Blood Pressure</div><div class="ib-text">Normal is below 120 mmHg. 130–139 is Stage 1 hypertension. 140+ is Stage 2 and requires medical attention.</div></div>
+      <div class="info-box"><div class="ib-title">🧪 Cholesterol</div><div class="ib-text">Below 200 mg/dL is desirable. 200–239 is borderline high. 240+ significantly increases heart attack risk.</div></div>
+      <div class="info-box"><div class="ib-title">💓 Max Heart Rate</div><div class="ib-text">Target during exercise is 50–85% of your maximum (220 − age). A very low rate may indicate poor heart function.</div></div>
+      <div class="info-box"><div class="ib-title">📉 ST Depression</div><div class="ib-text">ST depression on ECG may indicate reduced blood flow to the heart. Values above 2mm are clinically significant.</div></div>
+      <div class="info-box"><div class="ib-title">🫀 Exercise Angina</div><div class="ib-text">Chest pain during exercise can indicate coronary artery disease and should be evaluated by a cardiologist.</div></div>
+      <div class="info-box"><div class="ib-title">🩺 ECG Classification</div><div class="ib-text">ECG image was analyzed by AI. Myocardial Infarction or abnormal heartbeat results need immediate follow-up.</div></div>
+    </div>
+  </div>
+
+  <div class="r-section">
+    <div class="r-title">📅 Suggested Next Steps</div>
+    <div class="grid-2">
+      <div class="icard"><div class="lbl">🏥 Specialist</div><div class="val">Cardiologist Consultation</div><div class="sub">{{ "Within 24–48 hours" if data.prediction == 1 else "Within 1–3 months" }}</div></div>
+      <div class="icard"><div class="lbl">🧪 Recommended Tests</div><div class="val">Lipid Panel, HbA1c, Stress Test</div><div class="sub">{{ "Urgent" if data.prediction == 1 else "Routine" }}</div></div>
+      <div class="icard"><div class="lbl">📅 Follow-up</div><div class="val">{{ "3 months" if data.prediction == 1 else "6 months" }}</div><div class="sub">Cardiac re-evaluation interval</div></div>
+      <div class="icard"><div class="lbl">📱 Home Monitoring</div><div class="val">BP + Heart Rate Daily</div><div class="sub">Use a digital BP monitor at home</div></div>
+    </div>
+  </div>
+
+  <div class="disclaimer" style="margin-bottom:20px;">
+    ⚠️ <strong>Medical Disclaimer:</strong> This report is generated by an AI-assisted diagnostic tool for informational purposes only.
+    It does not replace professional medical advice, diagnosis, or treatment.
+    Always consult a qualified cardiologist or licensed healthcare provider before making any medical decisions.
+  </div>
+
+</div>
+{% endblock %}
